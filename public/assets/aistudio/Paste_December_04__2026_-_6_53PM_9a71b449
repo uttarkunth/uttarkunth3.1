@@ -1,0 +1,1873 @@
+# UTTARKUNTH 3.1 — COMPLETE PROPERTY STUDIO REDESIGN & IMPLEMENTATION
+
+## PROJECT OBJECTIVE
+
+Redesign and implement the complete property-listing experience of Uttarkunth into a premium, guided, multi-stage property creation system.
+
+This is not a simple form redesign.
+
+We are replacing the existing long property application form with a complete **Uttarkunth Property Studio**: a visually distinctive, intelligent, responsive property onboarding and configuration experience.
+
+The implementation includes:
+
+1. Complete frontend redesign.
+2. Nine-stage guided listing journey.
+3. Centralized property classification.
+4. Dynamic accommodation configuration.
+5. Persistent property drafts.
+6. Supabase database changes and secure APIs.
+7. Server-side validation.
+8. Atomic property submission.
+9. Integration with existing property management.
+10. Integration with admin moderation.
+11. Desktop and mobile responsive experiences.
+12. Testing and protection of existing booking functionality.
+
+IMPORTANT: Actually implement the changes in the existing repository. Do not just generate a prototype, design document or implementation plan.
+
+---
+
+# PART 1 — MANDATORY REPOSITORY AUDIT
+
+Before modifying anything, inspect the existing repository.
+
+Repository:
+https://github.com/uttarkunth/uttarkunth3.1
+
+Target branch: main.
+
+Primary listing route:
+
+`/host/properties/new`
+
+Start by examining these existing files:
+
+### Listing frontend
+
+- `app/host/properties/new/page.tsx`
+- `app/account/stays/host/new/page.tsx`
+- `components/host/property-editor.tsx`
+- `components/host/photo-uploader.tsx`
+- `components/host/host-workspace-shell.tsx`
+
+### Backend and API
+
+- `app/api/host/apply/route.ts`
+- `app/api/host/properties/[id]/route.ts`
+- `app/api/host/photos/upload/route.ts`
+- `lib/validations.ts`
+- `lib/constants.ts`
+- `lib/host.ts`
+
+### Database and security
+
+Inspect all relevant Supabase migrations, especially:
+
+- `20261022_stays_booking_foundation.sql`
+- `20261102_host_workspace_and_concurrency.sql`
+- `20261107193000_simplify_property_location_and_retire_legacy_mapping.sql`
+- `20261108071128_property_room_photo_categories.sql`
+- `20261108081359_enforce_full_property_change_approval.sql`
+
+Also inspect the existing booking queries, availability logic, property moderation components and host dashboard navigation.
+
+### Important existing implementation details
+
+The current listing page has:
+
+- Property name and classification.
+- Village, district and state.
+- Exact address and Google Maps link.
+- Description and amenities.
+- Host phone, WhatsApp and email.
+- Notification preferences.
+- Multiple room-unit configuration.
+- Nightly room prices.
+- Bed configuration.
+- Guest capacity.
+- Private/shared washroom configuration.
+- Room photographs.
+- Shared washroom photographs.
+- Property gallery.
+- Cover photograph.
+- House rules.
+- Check-in and check-out.
+
+The current page submits the entire application to:
+
+`/api/host/apply`
+
+The existing backend creates records in:
+
+- `properties`
+- `property_private_locations`
+- `room_units`
+
+The existing booking system uses `room_unit_id` to identify bookable inventory.
+
+The booking system currently operates on request-based reservations, not instant booking or integrated online payments.
+
+The existing photo uploader:
+
+- Uses Supabase Storage.
+- Supports JPEG, PNG and WebP.
+- Has a 10 MB file limit.
+- Uses content-hash deduplication.
+- Separates general, room and washroom photograph categories.
+
+The existing moderation system prevents hosts from directly publishing properties. All new property applications remain unpublished until administrative approval.
+
+PRESERVE ALL THESE WORKING CAPABILITIES.
+
+## Existing inconsistencies to resolve
+
+The current property classification options differ across the listing page, `lib/constants.ts` and validation schemas.
+
+There are also preselected example values such as:
+
+- Uttarkashi and Uttarakhand.
+- Preselected amenities.
+- Example room configurations.
+- Example prices.
+- Prefilled house rules.
+
+Remove misleading preselected property information from new listings.
+
+Use empty initial values, sensible non-factual placeholders and clear examples instead.
+
+Never automatically submit example data as actual property information.
+
+Inspect the two existing new-listing routes and ensure they do not become separate, inconsistent implementations. Use one canonical implementation and maintain existing routes safely.
+
+---
+
+# PART 2 — NEW PRODUCT IDENTITY
+
+Create the new experience under the name:
+
+## Uttarkunth Property Studio
+
+Suggested introductory copy:
+
+**Your place has a story. Let's bring it to life.**
+
+Supporting copy:
+
+Create your property profile, introduce your accommodation and prepare to welcome guests through Uttarkunth.
+
+The experience must feel like a premium hospitality product, not a conventional registration form.
+
+It should be original to Uttarkunth.
+
+Do not copy Airbnb's interface, screen composition, branding, graphics or distinctive interaction patterns.
+
+Take inspiration from high-quality hospitality platforms, editorial websites, luxury travel publications and professionally designed management applications.
+
+Use Taste Skill's frontend design methodology if the installed skill is available to the coding agent. It is a frontend design assistant, not an authority over existing business logic or architecture.
+
+---
+
+# PART 3 — DESIGN SYSTEM
+
+Preserve the existing Uttarkunth visual identity.
+
+### Brand palette
+
+- Forest Green: `#263D32`
+- Forest Dark: `#1A2B23`
+- Forest Light: `#345244`
+- Terracotta: `#C55B23`
+- Warm Canvas: `#F5F0E6`
+- Warm Surface: `#FFFDF9`
+- Beige: `#D9CCB8`
+- Charcoal: `#29251F`
+
+### Typography
+
+- Cormorant Garamond: Editorial headings.
+- Manrope: Body text, navigation, labels, buttons and functional UI.
+
+### Visual direction
+
+Himalayan Editorial.
+
+The visual language should be:
+
+- Premium.
+- Warm.
+- Natural.
+- Editorial.
+- Minimal.
+- Spacious but not wasteful.
+- Contemporary.
+- Professional.
+- Distinctively Himalayan.
+
+Use subtle transitions, carefully designed selection cards, beautiful photographic composition and restrained animation.
+
+Avoid:
+
+- Generic dashboard templates.
+- Excessive gradients.
+- Large repetitive rounded boxes everywhere.
+- Unnecessary shadows.
+- Oversized empty spacing.
+- Excessive decorative animations.
+- Random typography.
+- Generic AI-generated stock property photography.
+- Excessive dropdown menus.
+
+Use Lucide icons where appropriate.
+
+The final application must remain consistent with the existing Uttarkunth website and host dashboard.
+
+---
+
+# PART 4 — MAIN LISTING ARCHITECTURE
+
+Implement nine stages organized into three chapters.
+
+CHAPTER 1: INTRODUCE YOUR PLACE
+
+1. Your Place
+2. Location & Surroundings
+3. How Guests Can Stay
+
+CHAPTER 2: DESIGN THE STAY
+
+4. Accommodation Setup
+5. Facilities & Experiences
+6. Photography
+7. Your Property's Story
+
+CHAPTER 3: PREPARE TO HOST
+
+8. Hosting Preferences
+9. Preview & Submit
+
+Every stage must have its own dedicated, reusable React component.
+
+Do not implement all nine stages inside one enormous client component.
+
+Create a centralized listing state and stage configuration.
+
+---
+
+# PART 5 — DETAILED IMPLEMENTATION OF ALL NINE STAGES
+
+## STAGE 01 — YOUR PLACE
+
+Heading:
+
+"Let's introduce your place."
+
+Collect the property's identity.
+
+### A. Property name
+
+Text input.
+
+Examples shown as placeholders only.
+
+### B. Property type
+
+Create visually selectable accommodation cards, not a basic dropdown.
+
+New canonical options:
+
+1. Homestay
+   - Family or owner-hosted accommodation with local hospitality.
+
+2. Guesthouse / B&B
+   - Independent accommodation with multiple guest rooms.
+
+3. Hotel / Boutique Hotel
+   - Professionally operated hotel accommodation.
+
+4. Cottage / Cabin
+   - Independent cottage or mountain cabin.
+
+5. Villa / Holiday Home
+   - Entire private residential property for guests.
+
+6. Lodge / Nature Lodge
+   - Mountain, forest or nature-oriented accommodation.
+
+7. Resort
+   - Larger accommodation property with additional facilities.
+
+8. Farmstay / Orchard Stay
+   - Accommodation situated on an agricultural or orchard property.
+
+9. Other Accommodation
+   - Requires a host-written explanation and administrative review.
+
+Use centralized stable classification IDs.
+
+Suggested slugs:
+
+`homestay`, `guesthouse`, `hotel`, `cottage`, `villa`, `lodge`, `resort`, `farmstay`, `other`.
+
+IMPORTANT:
+
+The existing repository already contains legacy values such as `estate`, `cabin`, `retreat` and `other`.
+
+Do not destructively overwrite existing property classifications.
+
+Provide backward-compatible display labels for existing listings. Do not break published properties.
+
+Use the new canonical options for newly submitted listings.
+
+Do not force an existing property to be reclassified simply because the new system uses a different taxonomy.
+
+### C. Property setting
+
+Ask:
+
+"Where is your property situated?"
+
+Create selectable visual options:
+
+- Mountain.
+- Village.
+- Orchard.
+- Riverside.
+- Forest.
+- Valley.
+- Countryside.
+- Town.
+
+Select one primary setting.
+
+This is separate from property type.
+
+For example:
+
+Property type: Homestay.
+
+Property setting: Orchard.
+
+### Important classification rule
+
+Do not mix property type, setting, amenities and guest experiences into one category.
+
+They represent different information.
+
+---
+
+## STAGE 02 — LOCATION & SURROUNDINGS
+
+Heading:
+
+"Where can guests find you?"
+
+Collect:
+
+- Country, using a sensible default where the existing platform supports it.
+- State.
+- District.
+- Village / Town.
+- Locality / Area.
+- Exact property address.
+- Nearby landmark.
+- Google Maps share link.
+
+Use a progressive location input layout.
+
+For country, state, district and village, prioritize useful searchable inputs rather than long dropdowns.
+
+### Google Maps verification
+
+Retain the existing `validateGoogleMapsUrl` utility.
+
+Allow supported Google Maps share links.
+
+Provide:
+
+1. Instructions to copy a location link.
+2. Link validation.
+3. Test link action.
+4. Explicit host confirmation.
+5. Clear success/error messages.
+
+Keep the exact address and Maps URL inside the existing private location architecture using `property_private_locations`.
+
+Never accidentally publish an exact private address through `properties.address`.
+
+Continue storing the public locality as the existing property address representation, consistent with current application logic.
+
+No paid Google Maps API or embedded map is needed.
+
+---
+
+## STAGE 03 — HOW GUESTS CAN STAY
+
+Heading:
+
+"How would you like to welcome guests?"
+
+Introduce the booking arrangement before accommodation configuration.
+
+Create two selectable visual options:
+
+### Option A — Entire Property
+
+Guests reserve the whole property.
+
+Examples:
+- Private cottage.
+- Holiday home.
+- Entire villa.
+
+### Option B — Individual Rooms
+
+Guests reserve individual accommodation units.
+
+Examples:
+- Private rooms.
+- Multiple hotel rooms.
+- Separate cottage units within a property.
+
+Each selection must show a visual preview and a clear explanation.
+
+Save the choice using a new property classification field:
+
+`booking_arrangement`
+
+Suggested values:
+
+- `entire_property`
+- `individual_rooms`
+
+The user must select one.
+
+IMPORTANT BOOKING RULES:
+
+The initial release supports these two booking arrangements only.
+
+Do not enable dormitory-bed booking or campsite/individual-pitch booking until the inventory and reservation system supports those models properly.
+
+Do not allow simultaneous whole-property and individual-room bookings for the same property.
+
+For an entire-property listing, create one bookable inventory record representing the entire property.
+
+For an individual-room listing, create separately bookable inventory records.
+
+Preserve the current booking model and room-unit reservation references.
+
+---
+
+## STAGE 04 — ACCOMMODATION SETUP
+
+Heading:
+
+"Let's configure your accommodation."
+
+This must be a dedicated accommodation builder, not a long table of inputs.
+
+### Entire-property arrangement
+
+Show one bookable unit configuration:
+
+- Accommodation name.
+- Description.
+- Maximum guests.
+- Bed configuration.
+- Bathroom arrangement.
+- View type.
+- Nightly base price.
+- Photographs.
+
+### Individual-rooms arrangement
+
+Allow hosts to add multiple accommodation units.
+
+Each unit should be presented as an independent, expandable card.
+
+Collect:
+
+1. Accommodation name.
+2. Maximum guests.
+3. Bed configuration.
+4. Bathroom arrangement.
+5. Room view.
+6. Short room description.
+7. Nightly base price.
+8. Room photographs.
+
+### Bed configuration
+
+Provide clear visual selection options:
+
+- King / Double Bed.
+- Queen Bed.
+- Twin Single Beds.
+- King Bed + Single Bed.
+- Multiple Double Beds.
+- Other / Custom configuration.
+
+Allow the host to describe an unusual bed arrangement.
+
+### Bathroom arrangement
+
+Two visual options:
+
+- Private attached bathroom.
+- Shared common bathroom.
+
+Use conditional interfaces.
+
+When private is selected, enable its private washroom photography section.
+
+When shared is selected, associate that unit with the property's shared washroom photographs.
+
+If the property has no shared-bathroom units, do not show an unnecessary shared-bathroom upload section.
+
+### Room views
+
+Use structured selectable options:
+
+- Mountain.
+- Valley.
+- River / Stream.
+- Orchard / Garden.
+- Forest.
+- Village.
+- Courtyard.
+- Standard / No specific view.
+
+Use the existing supported `view_type` values in the database and validation schemas.
+
+### Unit management
+
+Provide:
+
+- Add accommodation.
+- Duplicate unit details.
+- Edit unit.
+- Remove unit.
+- Expand/collapse unit cards.
+- Show the total accommodation count.
+
+IMPORTANT DATABASE DECISION:
+
+The existing `room_units` table identifies individual bookable inventory records, and bookings reference individual room-unit IDs.
+
+For this release, retain that model.
+
+Each independently bookable physical accommodation must have its own `room_units` record.
+
+Do not add a simple room quantity field and pretend that it represents separately bookable inventory.
+
+For identical physical rooms, use the duplicate-unit action to create separate inventory records with unique identities.
+
+Do not introduce a second room-inventory architecture unless it is deliberately designed and fully integrated with booking availability.
+
+Each unit's base nightly price must map to the existing `room_units.base_price`.
+
+Do not introduce online payments or dynamic pricing engines in this task.
+
+---
+
+## STAGE 05 — FACILITIES & EXPERIENCES
+
+Heading:
+
+"What makes your place special?"
+
+Organize information into structured categories.
+
+### Property-level amenities
+
+Examples:
+
+- Wi-Fi.
+- Parking.
+- Dining.
+- Garden.
+- Balcony / Outdoor spaces.
+- Laundry.
+- Power backup.
+- Heating.
+- Common areas.
+- Pet-friendly.
+- Safety facilities.
+
+### Dining
+
+- Breakfast.
+- Lunch.
+- Dinner.
+- Home-cooked meals.
+- Self-cooking facilities.
+- Meal plans.
+
+Do not automatically select any dining facility.
+
+### Outdoor and property experiences
+
+Examples:
+
+- Village walks.
+- Mountain hikes.
+- Orchard visits.
+- Bonfire.
+- Nature activities.
+- Cultural experiences.
+
+### Experience tags
+
+Create a separate multi-select classification:
+
+- Local Culture.
+- Nature Retreat.
+- Adventure.
+- Wellness.
+- Slow Living.
+- Family Stay.
+- Workation.
+- Farm Experience.
+
+These are promotional experience classifications, not guaranteed facilities.
+
+A tag must never be used as evidence that a property offers a particular amenity.
+
+### Room-level amenities
+
+Keep room-specific features separate:
+
+- Attached bathroom.
+- Balcony.
+- Mountain view.
+- Heating.
+- Work desk.
+- Kitchenette.
+- Other room facilities.
+
+Only show confirmed amenities on the guest-facing listing.
+
+---
+
+## STAGE 06 — PHOTOGRAPHY
+
+Heading:
+
+"Give guests a glimpse of your place."
+
+Build a premium visual gallery manager.
+
+Reuse the existing `PhotoUploader` and upload API where possible.
+
+Create clearly separated photograph collections:
+
+1. Property exterior and surroundings.
+2. Common areas.
+3. Dining and outdoor spaces.
+4. Accommodation photographs.
+5. Private washroom photographs.
+6. Shared washroom photographs.
+
+### Required capabilities
+
+- Multiple photograph upload.
+- Direct mobile gallery/camera selection.
+- Image preview.
+- Cover photograph selection.
+- Drag-and-drop reordering.
+- Remove photograph.
+- Replace photograph.
+- Upload progress.
+- Error recovery.
+- Duplicate-image prevention.
+- Photograph count.
+
+Require an authentic cover photograph and a minimum of three genuine property photographs before final submission.
+
+Encourage at least one photograph for each bookable accommodation unit without inventing photographs or automatically assigning unrelated pictures.
+
+Provide clear photography guidance.
+
+Recommend:
+- Clean spaces.
+- Natural lighting.
+- Landscape photographs where suitable.
+- Genuine current property photographs.
+- Clear room and bathroom photographs.
+
+Continue using existing accepted file formats, file-size restrictions, file-byte verification and deduplicated storage.
+
+IMPORTANT STORAGE RULE:
+
+Uploads from unfinished drafts must remain accessible to their authenticated owner.
+
+Do not delete a photograph from Supabase Storage merely because the host removes it from one draft. The existing hash-based system can share the same physical image across drafts and listings.
+
+Only introduce storage cleanup when it can safely verify that an object is not referenced by any active draft or live property.
+
+---
+
+## STAGE 07 — YOUR PROPERTY'S STORY
+
+Heading:
+
+"What makes your place special?"
+
+Replace the single unstructured description input with a guided writing experience.
+
+Collect:
+
+### A. Short introduction
+
+A compact property summary for guest-facing cards and listing previews.
+
+Suggested validation: 20–180 characters.
+
+### B. About the property
+
+Detailed description.
+
+Explain:
+- What the property offers.
+- Accommodation and facilities.
+- Its surroundings.
+- What makes it distinctive.
+- Local hospitality and atmosphere.
+
+Preserve an appropriate maximum description length.
+
+### C. Property highlights
+
+Allow hosts to add a small number of short descriptive highlights.
+
+Provide examples as guidance, never as preselected property facts.
+
+### AI writing assistance
+
+Optionally introduce an assisted editing feature in the future.
+
+For this implementation, prioritize a clean manual writing interface.
+
+Never generate fictional facts, distances, amenities, reviews or experiences.
+
+The host must own and confirm everything published.
+
+---
+
+## STAGE 08 — HOSTING PREFERENCES
+
+Heading:
+
+"Tell us how you host."
+
+This step contains the operational details.
+
+### A. Host contact
+
+Collect or reuse available authenticated host profile information:
+
+- Primary contact phone.
+- WhatsApp number.
+- Contact email.
+
+Use existing saved profile data as defaults only when an authoritative source is available.
+
+Allow property-specific overrides.
+
+Never infer administrative permissions from an email address.
+
+### B. Booking notifications
+
+- WhatsApp notifications.
+- Email notifications.
+
+Preserve existing `notify_whatsapp` and `notify_email` functionality.
+
+Be honest about available notification capabilities. Do not display a successful WhatsApp notification setup if the underlying service is not configured.
+
+### C. Check-in and check-out
+
+Use accessible time selectors, not free-text inputs.
+
+Preserve existing stored time formats or convert safely through a shared parser/formatter.
+
+### D. House rules
+
+Provide structured selection groups:
+
+- Smoking.
+- Pets.
+- Quiet hours.
+- Visitors.
+- Parties and events.
+- Property-specific restrictions.
+
+Add a free-text additional-rules field.
+
+Make it easy for hosts to explain local expectations.
+
+### Booking model reminder
+
+Show a small information note:
+
+- Guests submit booking requests.
+- Hosts respond to requests.
+- Guests pay directly at the property.
+- Online payment collection is not part of the current release.
+
+Do not introduce another booking mode selector.
+
+---
+
+## STAGE 09 — PREVIEW & SUBMIT
+
+Heading:
+
+"Your property is ready for its first review."
+
+Create a full guest-facing listing preview.
+
+Display:
+
+- Cover image.
+- Property gallery.
+- Property name.
+- Location.
+- Property type.
+- Setting.
+- Experience tags.
+- Short introduction.
+- Full description.
+- Accommodation units.
+- Prices.
+- Guest capacity.
+- Amenities.
+- Bathroom information.
+- Rules.
+- Check-in and check-out information.
+
+The preview must use actual saved draft data.
+
+Each section must have an Edit action that returns the host to its relevant stage.
+
+Show a listing-completion checklist.
+
+Before final submission, require the host to confirm:
+
+"I confirm that the property information, photographs, facilities and accommodation details submitted here are accurate, and that I am authorized to list this property."
+
+Record the appropriate acknowledgement and version in the submission record, reusing existing host agreement functionality where applicable.
+
+### Submission states
+
+After submission, display a professional confirmation.
+
+The listing should enter the existing moderation lifecycle.
+
+Show:
+
+- Application reference.
+- Submitted property name.
+- Submission time.
+- Review status.
+- Next steps.
+- Link to Host Dashboard.
+
+Do not expose the property publicly before administrative approval.
+
+Preserve the existing statuses and actual moderation conventions used in the database.
+
+---
+
+# PART 6 — THE PROPERTY STUDIO INTERFACE
+
+Create a distinctive three-zone desktop layout.
+
+## DESKTOP ARCHITECTURE
+
+### Zone 1 — Left navigation
+
+A vertical journey navigator.
+
+Organize the nine stages into three chapters.
+
+Show:
+
+- Completed stages.
+- Current stage.
+- Upcoming stages.
+- Validation indicators.
+- Click-to-return functionality for previously visited stages.
+
+Use subtle numbered indicators and clear labels.
+
+### Zone 2 — Main workspace
+
+The largest area of the screen.
+
+Display:
+
+- Chapter title.
+- Current stage number.
+- Editorial page heading.
+- Short contextual explanation.
+- Stage-specific interface.
+- Clear Continue and Back controls.
+
+Do not display all nine stage contents simultaneously.
+
+### Zone 3 — Contextual property overview
+
+A compact live preview panel.
+
+As the host fills the listing, update the preview with information such as:
+
+- Property name.
+- Property type.
+- Setting.
+- Village.
+- Accommodation count.
+- Selected highlights.
+- Cover image when uploaded.
+
+This should help hosts understand what they are building.
+
+Make this right panel collapsible.
+
+Do not allow it to reduce the main workspace to an uncomfortable width.
+
+## MOBILE ARCHITECTURE
+
+Build a dedicated responsive composition.
+
+- No left desktop sidebar.
+- Compact header.
+- Clear progress indicator.
+- Current chapter and stage.
+- Full-width selection cards.
+- Compact input groups.
+- Responsive unit builder.
+- Mobile-friendly photo upload and reordering.
+- Sticky bottom navigation.
+- Save & Exit access.
+- No horizontal scrolling.
+
+The bottom navigation should provide:
+
+Back | Continue
+
+Save & Exit should remain readily accessible without obscuring content.
+
+Do not shrink the desktop layout to create mobile.
+
+---
+
+# PART 7 — INTERACTION AND FUNCTIONALITY REQUIREMENTS
+
+Implement the following as working features.
+
+### Progress tracking
+
+The progress indicator must be derived from actual stage completion, not a hardcoded percentage.
+
+Distinguish:
+- Not started.
+- In progress.
+- Completed.
+- Needs correction.
+
+### Autosaving
+
+Save changes automatically with debounced server requests.
+
+Do not send a database request for every keystroke.
+
+Save immediately when:
+
+- The host moves to another stage.
+- The host chooses Save & Exit.
+- A stage is explicitly completed.
+
+Show these states:
+
+- Saving...
+- Saved.
+- Connection interrupted.
+- Save failed — Retry.
+- All changes saved.
+
+Never show "Saved" before the server confirms the save.
+
+### Navigation
+
+The host must be able to:
+
+- Continue to the next stage.
+- Return to the previous stage.
+- Revisit completed stages.
+- Save and exit.
+- Resume the same draft.
+- Review incomplete stages.
+
+Do not allow final submission if required data is missing.
+
+Do not unnecessarily block movement between stages simply because an optional field is incomplete.
+
+### Data persistence
+
+A browser refresh must not erase the listing.
+
+A login on another device should allow the host to resume the same server-backed draft.
+
+### Validation
+
+Provide inline, contextual validation.
+
+Examples:
+
+- Property name is too short.
+- Invalid phone number.
+- Invalid email format.
+- Invalid Google Maps link.
+- Location not confirmed.
+- Missing accommodation unit.
+- Invalid guest capacity.
+- Invalid nightly price.
+- Missing cover photograph.
+- Insufficient property photographs.
+- Description too short.
+- Missing final declaration.
+
+Display errors beside the relevant field.
+
+Do not rely on generic alert boxes.
+
+Implement validation on both client and server.
+
+Use accessible form labels, keyboard navigation, appropriate focus states and screen-reader announcements.
+
+---
+
+# PART 8 — REQUIRED BACKEND AND DATABASE ARCHITECTURE
+
+This section is critical.
+
+Do not merely store draft progress in React state or browser localStorage.
+
+Implement genuine Supabase-backed draft persistence.
+
+## A. New persistent draft table
+
+Create a migration for a table such as:
+
+`public.property_listing_drafts`
+
+Suggested schema:
+
+- `id`: UUID primary key.
+- `host_id`: UUID referencing authenticated user.
+- `draft_data`: JSONB containing listing information.
+- `current_step`: Text identifying the last active stage.
+- `completed_steps`: JSONB or suitable structured array.
+- `status`: Draft lifecycle status.
+- `property_id`: Nullable UUID referencing final submitted property.
+- `declaration_accepted_at`: Nullable timestamp.
+- `declaration_version`: Nullable text.
+- `created_at`: Timestamp.
+- `updated_at`: Timestamp.
+- `submitted_at`: Nullable timestamp.
+
+Use suitable status values such as:
+
+- `draft`
+- `submitted`
+- `abandoned`
+
+Choose additional fields only when justified by the implementation.
+
+The table should support multiple drafts for one host.
+
+Do not impose one draft per host globally.
+
+Add indexes for host ownership, status and updated timestamps.
+
+Add a safe `updated_at` trigger if it fits the existing migration conventions.
+
+## B. Draft security and RLS
+
+Enable Row Level Security.
+
+Policies must ensure:
+
+- Authenticated hosts can only read their own drafts.
+- Hosts can only update their own drafts.
+- Hosts cannot change their ownership.
+- Anonymous users cannot access drafts.
+- Submitted drafts cannot be modified as ordinary active drafts.
+- No draft contents are exposed through public property APIs.
+
+Use server-side authenticated API routes.
+
+Derive `host_id` from the authenticated Supabase user.
+
+Never trust a host ID supplied in browser request data.
+
+Use the existing service-role client only inside secure server-side code.
+
+Do not put service-role credentials into client components.
+
+## C. Draft APIs
+
+Create secure API endpoints consistent with the existing project conventions.
+
+Suggested structure:
+
+`POST /api/host/property-drafts`
+
+Create a new draft.
+
+`GET /api/host/property-drafts`
+
+List the authenticated host's resumable drafts.
+
+`GET /api/host/property-drafts/[id]`
+
+Retrieve one authorized draft.
+
+`PATCH /api/host/property-drafts/[id]`
+
+Save draft data and current stage.
+
+`DELETE /api/host/property-drafts/[id]`
+
+Delete an authorized unfinished draft, with safe handling of referenced uploads.
+
+`POST /api/host/property-drafts/[id]/submit`
+
+Validate and submit the draft.
+
+You may adjust the exact route structure to match existing conventions, but all functions must be implemented.
+
+### API requirements
+
+- Require authenticated users.
+- Validate draft IDs.
+- Verify draft ownership.
+- Validate JSON payloads with Zod.
+- Prevent updates to submitted drafts.
+- Reject unauthorized access.
+- Handle malformed or oversized payloads.
+- Return consistent JSON responses.
+- Never expose private service-role errors or sensitive database information.
+- Prevent duplicate final submissions.
+
+---
+
+# PART 9 — PROPERTY DATABASE CLASSIFICATION CHANGES
+
+The existing `properties` table should remain the central property record.
+
+Extend it only where necessary.
+
+Recommended new fields:
+
+| Column | Purpose |
+|---|---|
+| `property_setting` | Primary property environment |
+| `experience_tags` | Array of selected guest experiences |
+| `booking_arrangement` | Entire property or individual rooms |
+| `short_description` | Compact guest-facing property introduction |
+| `property_highlights` | Array of short listing highlights |
+
+Use suitable database types and defaults consistent with the existing project.
+
+For example, arrays may use JSONB with empty-array defaults where appropriate.
+
+The existing fields must remain functional:
+
+- `property_type`
+- `name`
+- `description`
+- `village`
+- `district`
+- `state`
+- `address`
+- `amenities`
+- `photos`
+- `cover_photo`
+- `contact_phone`
+- `contact_whatsapp`
+- `contact_email`
+- `notify_whatsapp`
+- `notify_email`
+- `house_rules`
+- `check_in_time`
+- `check_out_time`
+- `booking_mode`
+- `host_id`
+- `published`
+- `moderation_status`
+
+Do not rename or remove these fields.
+
+### Backward compatibility
+
+Existing published properties must continue to work.
+
+For legacy property classifications:
+
+- Preserve existing values.
+- Provide display-name mappings.
+- Avoid destructive bulk updates.
+- Use the canonical classification for new applications.
+- Allow administrative correction where appropriate.
+
+Do not add a restrictive database constraint that makes existing legacy property records invalid.
+
+---
+
+# PART 10 — ROOM INVENTORY AND BOOKING INTEGRATION
+
+Preserve `public.room_units` as the existing bookable accommodation inventory.
+
+Existing relevant fields include:
+
+- `id`
+- `property_id`
+- `room_name`
+- `description`
+- `max_guests`
+- `base_price`
+- `attached_washroom`
+- `view_type`
+- `bed_type`
+- `features`
+- `photos`
+- `washroom_photos`
+- `active`
+- `sort_order`
+
+Do not create an independent booking inventory system.
+
+### Booking arrangement rules
+
+For `entire_property`:
+
+Create one bookable room-unit record representing the entire property.
+
+For `individual_rooms`:
+
+Create separate bookable records for each physical accommodation unit.
+
+Each record must have its own inventory identity.
+
+Do not implement dormitories, shared-bed inventories, campsites or other unsupported inventory models in this release.
+
+### Booking protection
+
+Preserve:
+
+- Existing booking references.
+- Room-unit IDs.
+- Date-conflict prevention.
+- Pending and confirmed reservation rules.
+- Existing booking status values.
+- Existing request-based booking lifecycle.
+- Host authorization.
+
+Do not delete historical room-unit records referenced by bookings.
+
+When editing existing inventory, use the established soft-deactivation approach.
+
+---
+
+# PART 11 — ATOMIC PROPERTY SUBMISSION
+
+The current application creation flow writes the property, private location and room records sequentially.
+
+Improve this to support a safe atomic submission process.
+
+Implement a secure PostgreSQL RPC or another genuine transactional database mechanism.
+
+Suggested RPC:
+
+`submit_host_property_draft`
+
+The exact signature should be designed after inspecting the existing database schema.
+
+### Submission operation
+
+Within one database transaction:
+
+1. Lock and validate the draft.
+2. Verify draft ownership.
+3. Verify it has not already been submitted.
+4. Validate required submission information.
+5. Create the property.
+6. Create the private location record.
+7. Create all bookable room-unit records.
+8. Set the correct request-based booking mode.
+9. Assign the authenticated host as owner.
+10. Ensure `published = false`.
+11. Set the existing pending moderation status.
+12. Store the submitted property reference on the draft.
+13. Mark the draft as submitted.
+14. Record the submission timestamp.
+
+If any operation fails, the transaction must roll back completely.
+
+There must never be an incomplete property submission containing only some of the required records.
+
+### Security
+
+If the RPC uses `SECURITY DEFINER`:
+
+- Set a safe search path.
+- Fully qualify database objects.
+- Restrict execution to the trusted server/service role.
+- Validate arguments.
+- Verify the draft record and owner.
+- Prevent public and ordinary host execution.
+- Do not trust client-supplied owner identifiers.
+
+Use the established `createAdminClient()` only server-side.
+
+Send notifications only after the transactional submission succeeds.
+
+### Existing API compatibility
+
+The new wizard should use the new draft submission flow.
+
+Do not unexpectedly break `/api/host/apply` or existing clients.
+
+Refactor the old application route into a safe compatible adapter where appropriate, or retain its existing functionality until all callers have been migrated and tested.
+
+---
+
+# PART 12 — MODERATION AND PROPERTY EDITING INTEGRATION
+
+This is extremely important.
+
+A new listing is not the only place where classification data is used.
+
+Update the existing property editor:
+
+`components/host/property-editor.tsx`
+
+It must understand the new fields:
+
+- `property_type`
+- `property_setting`
+- `experience_tags`
+- `booking_arrangement`
+- `short_description`
+- `property_highlights`
+
+### Existing property editing rules
+
+Preserve:
+
+- Draft property editing.
+- Host ownership.
+- Pending changes.
+- Existing moderation approval.
+- Existing live property data.
+- Existing private location handling.
+- Existing room deactivation rules.
+
+For approved public listings, changes must continue through the existing moderation staging mechanism.
+
+Do not introduce a direct-update bypass.
+
+### Moderation database integration
+
+Inspect the actual approval/rejection function in:
+
+`20261108081359_enforce_full_property_change_approval.sql`
+
+Create a new migration that updates its existing function safely to include the new classification and description fields.
+
+The changes must participate in the existing pending-change approval process.
+
+Ensure that:
+
+- A newly submitted property can be reviewed.
+- Classification changes to existing properties are staged.
+- Admins can see all new fields.
+- Approval applies all fields correctly.
+- Rejection leaves current published information unchanged.
+- Room-unit reconciliation remains safe.
+
+Do not edit already-applied historical migrations to pretend a migration has always existed.
+
+Add new forward-only migration files.
+
+### Admin interface
+
+Inspect:
+
+`components/admin/property-moderation.tsx`
+
+Update the moderation view to display:
+
+- Formal property type.
+- Property setting.
+- Experience tags.
+- Booking arrangement.
+- Property description.
+- Accommodation units.
+- Photographs.
+- Location information through the existing private-location authorization mechanism.
+
+Preserve admin-only access.
+
+---
+
+# PART 13 — GUEST-FACING INTEGRATION
+
+The new listing classifications must not exist only in the host dashboard.
+
+Update the appropriate guest-facing components where relevant:
+
+- `components/property-card.tsx`
+- `components/stays/horizontal-property-card.tsx`
+- Property detail pages.
+- Property quick-view modal.
+- Existing search/filter logic.
+
+Use the centralized classification definitions.
+
+Display proper human-readable labels, not raw database slugs.
+
+Existing properties without the new classification fields must continue to render correctly.
+
+Use `property_setting` and experience tags only where they improve guest discovery.
+
+Do not redesign unrelated homepage sections or the whole Stays interface as part of this task.
+
+Do not invent listing data or property features.
+
+---
+
+# PART 14 — CENTRALIZED CLASSIFICATION AND VALIDATION
+
+Create one reliable source of truth.
+
+Suggested files:
+
+`lib/listing/listing-categories.ts`
+
+`lib/listing/listing-schema.ts`
+
+`lib/listing/listing-step-config.ts`
+
+`lib/listing/listing-validation.ts`
+
+Centralize:
+
+- Property type IDs.
+- Property type descriptions.
+- Legacy classification labels.
+- Property setting IDs.
+- Experience tag IDs.
+- Booking arrangement IDs.
+- Room view IDs.
+- Bed configuration options.
+- Validation requirements.
+- Stage definitions.
+
+Update `lib/constants.ts` or import from the new centralized module as appropriate.
+
+Update `lib/validations.ts` to avoid contradictory classification schemas.
+
+Ensure the following use consistent options:
+
+- New listing.
+- Property editor.
+- Admin moderation.
+- Guest property display.
+- Search filters.
+
+Do not unnecessarily duplicate category arrays across different React components.
+
+---
+
+# PART 15 — HOST WORKSPACE INTEGRATION
+
+The new Property Studio must integrate into the existing host dashboard.
+
+Inspect:
+
+- `components/host/host-workspace-shell.tsx`
+- `components/host/host-nav.tsx`
+- Existing host property catalog and routes.
+
+Make sure the Add Property action opens the new Property Studio.
+
+### My Properties workspace
+
+Support:
+
+- Published properties.
+- Properties under review.
+- Changes requested.
+- Unfinished drafts.
+- Approved properties.
+- Suspended properties.
+
+Draft property cards should include:
+
+- Property name or "Untitled property".
+- Last saved date.
+- Completion status.
+- Resume setup action.
+- Delete draft action.
+
+Do not label drafts as submitted properties.
+
+After submission, show the real moderation status.
+
+Do not introduce conflicting dashboard navigation.
+
+---
+
+# PART 16 — ERROR HANDLING AND USER FEEDBACK
+
+Create professional form validation and error handling.
+
+### Field-level errors
+
+Examples:
+
+- Property name required.
+- Invalid contact number.
+- Invalid email.
+- Incorrect Maps link.
+- Location confirmation missing.
+- Accommodation name missing.
+- Guest capacity outside allowed limits.
+- Price below allowed minimum.
+- Photograph format unsupported.
+- Photograph larger than 10 MB.
+- Missing cover image.
+- Description too short.
+
+### API errors
+
+Handle:
+
+- Unauthorized user.
+- Expired session.
+- Missing draft.
+- Draft owned by another user.
+- Draft already submitted.
+- Network failure.
+- Storage failure.
+- Database validation failure.
+- Transaction failure.
+- Duplicate submission.
+- Concurrent draft update.
+
+Never silently discard the user's entered information.
+
+If saving fails, retain the local in-memory state and provide a retry option.
+
+Show a clear confirmation only after the server reports success.
+
+---
+
+# PART 17 — TECHNICAL IMPLEMENTATION STRUCTURE
+
+Use reusable React components.
+
+Suggested organization:
+
+`components/host/listing-wizard/`
+
+- `listing-wizard-shell.tsx`
+- `listing-header.tsx`
+- `listing-progress-rail.tsx`
+- `listing-step-header.tsx`
+- `listing-live-preview.tsx`
+- `listing-save-indicator.tsx`
+- `listing-navigation.tsx`
+- `property-type-selector.tsx`
+- `property-setting-selector.tsx`
+- `booking-arrangement-selector.tsx`
+- `accommodation-unit-builder.tsx`
+- `amenity-selector.tsx`
+- `experience-tag-selector.tsx`
+- `property-photo-gallery.tsx`
+- `property-story-editor.tsx`
+- `listing-review.tsx`
+
+Create a separate `steps/` directory for the nine stage components.
+
+Suggested supporting services:
+
+`lib/listing/`
+
+- `listing-categories.ts`
+- `listing-schema.ts`
+- `listing-step-config.ts`
+- `listing-validation.ts`
+- `listing-draft-service.ts`
+
+New API endpoints should follow the existing application conventions.
+
+Avoid creating unnecessary dependencies.
+
+Do not install another form library unless there is a clear technical reason. Use the existing React, TypeScript, Zod and Tailwind stack.
+
+Use strongly typed shared data structures.
+
+Keep the new listing UI separate from the existing property editing interface while sharing reusable components and validation logic.
+
+---
+
+# PART 18 — SECURITY AND PERFORMANCE REQUIREMENTS
+
+Preserve the existing Next.js and Supabase security architecture.
+
+Mandatory:
+
+- Server-side authentication.
+- Draft ownership verification.
+- RLS for draft data.
+- Private location protection.
+- Secure service-role usage.
+- Server-side Zod validation.
+- Safe transactional submission.
+- No host-controlled moderation fields.
+- No client-controlled published status.
+- No weakening of authorization policies.
+- No exposure of private addresses or private contact details.
+
+Performance:
+
+- Avoid unnecessary component rerenders.
+- Debounce draft autosaves.
+- Optimize image previews.
+- Lazy-load large photograph collections where appropriate.
+- Avoid unnecessary API calls.
+- Avoid downloading all images for a preview when not visible.
+- Keep mobile navigation lightweight.
+
+Accessibility:
+
+- Semantic HTML.
+- Keyboard support.
+- Visible focus states.
+- Proper input labels.
+- Accessible dialogs.
+- Screen-reader announcements.
+- Appropriate contrast.
+- Usable touch targets.
+
+---
+
+# PART 19 — DATABASE MIGRATION REQUIREMENTS
+
+Create the necessary forward-only Supabase migration files.
+
+The migrations should:
+
+1. Add the new classification fields.
+2. Add the new draft table.
+3. Add indexes and timestamp management.
+4. Add appropriate RLS policies.
+5. Add secure transactional submission functionality.
+6. Update existing moderation approval logic for new fields.
+7. Preserve existing data.
+8. Preserve existing booking constraints.
+9. Preserve property ownership and publication controls.
+
+Before creating a migration, inspect whether the required fields, tables, policies or functions already exist.
+
+Avoid duplicate columns and duplicate policies.
+
+Do not rewrite existing database history.
+
+Do not drop existing tables or columns.
+
+Do not perform destructive data transformations.
+
+Do not execute migrations against the connected production Supabase project automatically.
+
+Provide the migration SQL files in the repository, ready for review and controlled application.
+
+If an exact database function definition or schema cannot be confirmed from the repository, do not invent it. Inspect available schema information and clearly identify anything that requires manual verification.
+
+---
+
+# PART 20 — TESTING AND VERIFICATION
+
+The implementation is not complete until the actual application works.
+
+### Frontend testing
+
+Verify:
+
+- All nine stages render.
+- Navigation works.
+- Back and Continue preserve information.
+- Autosave works.
+- Refresh restores the draft.
+- Save & Exit works.
+- Resume works.
+- Conditional questions render properly.
+- Preview shows actual draft data.
+- Validation messages appear correctly.
+- Mobile layout works without horizontal scrolling.
+
+### Backend testing
+
+Verify:
+
+- An authenticated host can create a draft.
+- A host can retrieve only their own drafts.
+- A host cannot read another user's draft.
+- An unauthorized user cannot access drafts.
+- Autosaving preserves all stages.
+- Invalid submissions are rejected.
+- Duplicate submission is prevented.
+- Property creation is atomic.
+- Private location is saved separately.
+- Room units are correctly created.
+- Property remains unpublished and pending approval.
+- Notifications occur only after successful submission.
+
+### Existing functionality regression testing
+
+Verify:
+
+- Published property listings still work.
+- Existing property editor still works.
+- Existing room units remain intact.
+- Existing booking requests work.
+- Availability conflict protection remains intact.
+- Existing Google Maps validation works.
+- Existing photograph uploads work.
+- Admin property approval works.
+- Property edits remain subject to moderation.
+- Host dashboard navigation works.
+
+### Commands
+
+Run the available relevant commands, including:
+
+```bash
+npm run lint
+npm test
+npm run build
+npm run build:worker
+```
+
+Also run relevant existing security, validation and booking tests.
+
+If any command cannot run because the environment lacks required secrets or deployment credentials, report the exact limitation.
+
+Do not hide build errors.
+
+---
+
+# PART 21 — STRICT SCOPE PROTECTION
+
+This task is specifically the property listing system.
+
+Do not:
+
+- Redesign the entire Uttarkunth website.
+- Change the brand logo.
+- Replace real property photographs.
+- Change the booking business model.
+- Introduce online payments.
+- Introduce instant booking.
+- Add unsupported bed-level or campsite booking.
+- Remove existing booking functionality.
+- Delete live properties.
+- Modify existing booking records.
+- Weaken Supabase RLS.
+- Grant admin roles through email.
+- Change the existing commission policy.
+- Introduce fake property examples into production.
+- Automatically publish host submissions.
+- Remove historical migration files.
+- Rewrite the entire application architecture.
+- Deploy automatically.
+- Push commits automatically.
+
+Only modify adjacent systems where integration genuinely requires it.
+
+---
+
+# PART 22 — DEFINITION OF DONE
+
+Consider the task complete only when all of the following are true:
+
+1. The old long listing form has been replaced by the new Property Studio.
+2. The new design has a distinct Uttarkunth identity.
+3. All nine stages are implemented.
+4. The interface works on desktop, tablet and mobile.
+5. Property classification is consistent.
+6. Entire-property and individual-room arrangements are handled correctly.
+7. The existing room inventory model is preserved.
+8. Photography categories remain functional.
+9. The host can save and resume drafts.
+10. Drafts are stored securely in Supabase.
+11. Final submission is transactional.
+12. Existing admin approval controls publication.
+13. Existing property editing remains functional.
+14. Guest-facing classifications remain compatible.
+15. Existing booking and reservation behaviour remains unchanged.
+16. Security and validation tests pass.
+17. The production build remains compatible with the existing Cloudflare OpenNext setup.
+
+---
+
+# PART 23 — FINAL IMPLEMENTATION REPORT
+
+After implementation, provide a detailed report containing:
+
+### 1. Frontend changes
+List the newly created, updated and reused components.
+
+### 2. User experience
+Explain the nine-stage flow, progress system, autosave and responsive behaviour.
+
+### 3. Backend changes
+List new APIs and how each works.
+
+### 4. Database changes
+List migration files, new tables, columns, indexes, policies and RPC functions.
+
+### 5. Security
+Explain authentication, RLS, ownership and transactional protections.
+
+### 6. Existing functionality
+Confirm which existing systems were preserved and tested.
+
+### 7. Build and tests
+List actual results from lint, tests, standard build and Cloudflare worker build.
+
+### 8. Manual actions
+Clearly identify any SQL migrations that still need to be reviewed and applied, environment configuration that is missing, or any external setup that is still required.
+
+Never claim that a feature works merely because its frontend has been created.
+
+---
+
+## FINAL DIRECTIVE
+
+Build Uttarkunth Property Studio as a complete, production-oriented feature inside the existing Uttarkunth 3.1 application.
+
+The design should feel exceptional, the onboarding experience should be intuitive for first-time property owners, the backend must be secure, and the inventory model must remain compatible with our real booking system.
+
+Think carefully before modifying existing code.
+
+Inspect first, implement systematically, verify functionality and preserve all existing business rules.
+
+Do not settle for a generic wizard.
+
+**Create an original Uttarkunth experience that makes listing a Himalayan property feel as thoughtfully designed as the property itself.**
+
+Learn by Doing • Grow by Serving 💜

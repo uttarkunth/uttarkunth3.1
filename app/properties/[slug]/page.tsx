@@ -9,7 +9,13 @@ import { BRAND, EXISTING_PROPERTIES } from '@/lib/constants';
 import { BookingWidget } from '@/components/booking-widget';
 import { RoomAvailabilityCalendar } from '@/components/stays/room-availability-calendar';
 import { PropertyDetailTransitionShell } from '@/components/stays/property-detail-transition-shell';
-import { MapPin, Users, CheckCircle2, Image as ImageIcon } from 'lucide-react';
+import { MapPin, Users, CheckCircle2, Image as ImageIcon, Sparkles } from 'lucide-react';
+import {
+  getBookingArrangementLabel,
+  getExperienceTagLabel,
+  getPropertySettingLabel,
+  getPropertyTypeLabel,
+} from '@/lib/listing/listing-categories';
 
 export const dynamic = 'force-dynamic';
 
@@ -142,8 +148,18 @@ export default async function PropertyDetailPage({ params, searchParams }: Prope
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-0.5 bg-forest/10 text-forest text-xs font-bold uppercase rounded-full">
-            {property.property_type === 'homestay' ? 'Homestay' : 'Mountain Retreat'}
+            {getPropertyTypeLabel(property.property_type)}
           </span>
+          {property.property_setting && (
+            <span className="px-2.5 py-0.5 bg-forest/5 text-forest text-xs font-semibold rounded-full border border-forest/15">
+              {getPropertySettingLabel(property.property_setting)}
+            </span>
+          )}
+          {property.booking_arrangement && (
+            <span className="px-2.5 py-0.5 bg-ivory-warm text-charcoal text-xs font-semibold rounded-full border border-forest/15">
+              {getBookingArrangementLabel(property.booking_arrangement)}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-ukorange/10 text-ukorange text-xs font-semibold rounded-full">
             <CheckCircle2 className="w-3.5 h-3.5" />
             Approved Local Host
@@ -153,6 +169,12 @@ export default async function PropertyDetailPage({ params, searchParams }: Prope
         <h1 className="font-serif text-3xl sm:text-5xl font-bold text-forest">
           {property.name}
         </h1>
+
+        {property.short_description && (
+          <p className="text-sm sm:text-base font-medium text-charcoal">
+            {property.short_description}
+          </p>
+        )}
 
         <p className="flex items-center gap-1.5 text-sm text-charcoal-muted">
           <MapPin className="w-4 h-4 text-ukorange flex-shrink-0" />
@@ -170,9 +192,34 @@ export default async function PropertyDetailPage({ params, searchParams }: Prope
           {/* Overview */}
           <div className="space-y-4 pb-8 border-b border-forest/10">
             <h2 className="font-serif text-2xl font-bold text-forest">About This Stay</h2>
+            {Array.isArray(property.property_highlights) && property.property_highlights.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {property.property_highlights.map((hl: string, idx: number) => (
+                  <div
+                    key={idx}
+                    className="flex items-start gap-2 p-3 rounded-xl bg-ivory-warm border border-forest/15 text-xs font-semibold text-forest"
+                  >
+                    <Sparkles className="w-4 h-4 text-ukorange shrink-0 mt-0.5" />
+                    <span>{hl}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <p className="text-sm sm:text-base text-charcoal leading-relaxed whitespace-pre-line font-sans">
               {property.description}
             </p>
+            {Array.isArray(property.experience_tags) && property.experience_tags.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {property.experience_tags.map((tag: string) => (
+                  <span
+                    key={tag}
+                    className="px-3 py-1 rounded-full bg-ukorange/10 text-ukorange text-xs font-semibold"
+                  >
+                    {getExperienceTagLabel(tag)}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Room Units & Accommodations */}
@@ -353,7 +400,7 @@ export default async function PropertyDetailPage({ params, searchParams }: Prope
                       </div>
                     )}
                     <span className="absolute top-3 left-3 bg-forest/90 text-ivory text-xs font-semibold px-2.5 py-0.5 rounded-full">
-                      {rel.property_type || 'Homestay'}
+                      {getPropertyTypeLabel(rel.property_type)}
                     </span>
                   </div>
                   <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">

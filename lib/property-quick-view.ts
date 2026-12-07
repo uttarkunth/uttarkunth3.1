@@ -97,22 +97,10 @@ export function classifyAmenityIcon(amenityLabel: string): AmenityIconCategory {
   return 'check';
 }
 
+import { getPropertyTypeLabel } from './listing/listing-categories';
+
 export function formatPropertyTypeLabel(rawType?: string | null): string {
-  const cleaned = (rawType || '').toLowerCase().trim();
-  switch (cleaned) {
-    case 'homestay':
-      return 'Homestay';
-    case 'estate':
-      return 'Heritage Estate';
-    case 'cottage':
-      return 'Mountain Cottage';
-    case 'cabin':
-      return 'Pine Cabin';
-    case 'retreat':
-      return 'Mountain Retreat';
-    default:
-      return 'Homestay';
-  }
+  return getPropertyTypeLabel(rawType);
 }
 
 export function normalizeAmenitiesList(rawAmenities: unknown): CategorizedAmenity[] {

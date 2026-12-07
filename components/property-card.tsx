@@ -12,6 +12,7 @@ import {
   toggleSavedEcosystemItem,
 } from '@/lib/favourites';
 import { MapPin, Sparkles, CheckCircle2, Heart, ArrowRight, Image as ImageIcon, Calendar } from 'lucide-react';
+import { getPropertyTypeLabel } from '@/lib/listing/listing-categories';
 
 export interface RoomSummary {
   id: string;
@@ -27,6 +28,7 @@ export interface PropertyCardData {
   village: string | null;
   district: string | null;
   state: string | null;
+  short_description?: string | null;
   description: string | null;
   amenities: string[] | any;
   photos: string[] | any;
@@ -125,7 +127,7 @@ export function PropertyCard({
         {/* Top Badges */}
         <div className="absolute top-7 left-4 flex flex-wrap items-center gap-2 z-20 pointer-events-none">
           <span className="px-2.5 py-1 bg-forest-dark/90 backdrop-blur-md text-warm-surface text-[10px] font-bold uppercase tracking-[0.14em] rounded-md border border-white/15 shadow-sm">
-            {property.property_type === 'homestay' ? 'Homestay' : 'Mountain Retreat'}
+            {getPropertyTypeLabel(property.property_type)}
           </span>
           <span className="px-2.5 py-1 bg-forest/85 backdrop-blur-md text-warm-surface text-[10px] font-bold uppercase tracking-wider rounded-md border border-white/15 shadow-sm flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 text-terracotta-light" />
@@ -172,7 +174,7 @@ export function PropertyCard({
       {!hideContentBody && (
         <div className="p-6 space-y-4">
           <p className="text-sm text-charcoal-muted line-clamp-2 leading-relaxed">
-            {property.description || 'Authentic Himalayan accommodation with home-cooked meals and tranquil views.'}
+            {property.short_description || property.description || 'Authentic Himalayan accommodation with home-cooked meals and tranquil views.'}
           </p>
 
           {/* Amenities Highlights & Live Calendar Indicator */}

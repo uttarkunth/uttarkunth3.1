@@ -15,7 +15,10 @@ interface BrandIntroSplashProps {
 
 export function BrandIntroSplash({ forceShow = false }: BrandIntroSplashProps) {
   const pathname = usePathname();
-  const isHostWorkspaceRoute = Boolean(pathname?.startsWith('/account/stays/host'));
+  const isHostWorkspaceRoute = Boolean(
+    pathname?.startsWith('/account/stays/host') ||
+      pathname?.startsWith('/host/properties/new')
+  );
 
   // Default visible=true on initial SSR render so the splash is present in HTML
   // BEFORE the homepage ever paints (eliminating the homepage-first flash).
@@ -135,7 +138,7 @@ export function BrandIntroSplash({ forceShow = false }: BrandIntroSplashProps) {
       }
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [forceShow, finishSplash]);
+  }, [forceShow, finishSplash, isHostWorkspaceRoute]);
 
   if (!visible) return null;
 

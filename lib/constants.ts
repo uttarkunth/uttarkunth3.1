@@ -135,12 +135,18 @@ export const AMENITIES_LIST = [
 ];
 
 export const PROPERTY_TYPES = [
-  { id: "homestay", value: "homestay", label: "Traditional Homestay" },
-  { id: "estate", value: "estate", label: "Heritage Estate" },
+  { id: "homestay", value: "homestay", label: "Homestay" },
+  { id: "guesthouse", value: "guesthouse", label: "Guesthouse" },
+  { id: "hotel", value: "hotel", label: "Boutique Hotel" },
   { id: "cottage", value: "cottage", label: "Mountain Cottage" },
+  { id: "villa", value: "villa", label: "Private Villa / Chalet" },
+  { id: "lodge", value: "lodge", label: "Mountain Lodge" },
+  { id: "resort", value: "resort", label: "Nature Resort" },
+  { id: "farmstay", value: "farmstay", label: "Orchard / Farmstay" },
+  { id: "estate", value: "estate", label: "Heritage Estate" },
   { id: "cabin", value: "cabin", label: "Pine Cabin" },
   { id: "retreat", value: "retreat", label: "Wellness Retreat" },
-  { id: "other", value: "other", label: "Unique Stay" }
+  { id: "other", value: "other", label: "Other Distinctive Stay" }
 ] as const;
 
 // Preserved live properties from Supabase for static fallback resilience

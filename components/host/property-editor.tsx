@@ -4,6 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AMENITIES_LIST, PROPERTY_TYPES } from '@/lib/constants';
+import {
+  ALL_STRUCTURED_AMENITIES,
+  BOOKING_ARRANGEMENT_OPTIONS,
+  EXPERIENCE_TAG_OPTIONS,
+  PROPERTY_SETTING_OPTIONS,
+} from '@/lib/listing/listing-categories';
 import { formatINR } from '@/lib/utils';
 import {
   Save, AlertTriangle, CheckCircle2, Trash2, PlusCircle,
@@ -49,20 +55,40 @@ const BED_OPTIONS = [
 ];
 
 interface PropertyEditorProps {
-  initialProperty: any;
+  initialProperty?: any;
+  initialProperties?: any[];
+  isAdmin?: boolean;
 }
 
-export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
+export function PropertyEditor({
+  initialProperty: initialPropSingle,
+  initialProperties,
+}: PropertyEditorProps) {
   const router = useRouter();
+  const initialProperty = initialPropSingle || initialProperties?.[0] || {};
   const pendingChanges = initialProperty.pending_changes && typeof initialProperty.pending_changes === 'object' ? initialProperty.pending_changes : {};
   const stagedValue = (key: string, fallback: any) => Object.prototype.hasOwnProperty.call(pendingChanges, key) ? pendingChanges[key] : fallback;
   const stagedLocation = pendingChanges.location && typeof pendingChanges.location === 'object' ? pendingChanges.location : {};
   const roomSource = Array.isArray(pendingChanges.rooms) ? pendingChanges.rooms : initialProperty.room_units;
 
   // Operational State
+  const [shortDescription, setShortDescription] = useState(
+    stagedValue('short_description', initialProperty.short_description || '') || ''
+  );
   const [description, setDescription] = useState(stagedValue('description', initialProperty.description || '') || '');
+  const [propertyHighlights, setPropertyHighlights] = useState<string[]>(
+    Array.isArray(stagedValue('property_highlights', initialProperty.property_highlights))
+      ? stagedValue('property_highlights', initialProperty.property_highlights)
+      : []
+  );
+  const [highlightInput, setHighlightInput] = useState('');
   const [amenities, setAmenities] = useState<string[]>(
     Array.isArray(stagedValue('amenities', initialProperty.amenities)) ? stagedValue('amenities', initialProperty.amenities) : []
+  );
+  const [experienceTags, setExperienceTags] = useState<string[]>(
+    Array.isArray(stagedValue('experience_tags', initialProperty.experience_tags))
+      ? stagedValue('experience_tags', initialProperty.experience_tags)
+      : []
   );
   const [photos, setPhotos] = useState<string[]>(
     Array.isArray(stagedValue('photos', initialProperty.photos)) ? stagedValue('photos', initialProperty.photos) : []
@@ -90,6 +116,15 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
   const [district, setDistrict] = useState(stagedValue('district', initialProperty.district || 'Uttarkashi') || '');
   const [state, setState] = useState(stagedValue('state', initialProperty.state || 'Uttarakhand') || '');
   const [propertyType, setPropertyType] = useState(stagedValue('property_type', initialProperty.property_type || 'homestay') || 'homestay');
+  const [otherPropertyTypeDetails, setOtherPropertyTypeDetails] = useState(
+    stagedValue('other_property_type_details', initialProperty.other_property_type_details || '') || ''
+  );
+  const [propertySetting, setPropertySetting] = useState(
+    stagedValue('property_setting', initialProperty.property_setting || 'mountain') || 'mountain'
+  );
+  const [bookingArrangement, setBookingArrangement] = useState(
+    stagedValue('booking_arrangement', initialProperty.booking_arrangement || 'individual_rooms') || 'individual_rooms'
+  );
 
   // Contact & Notifications State
   const [contactPhone, setContactPhone] = useState(stagedValue('contact_phone', initialProperty.contact_phone || '') || '');
@@ -145,6 +180,23 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
     setAmenities((prev) =>
       prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
     );
+  };
+
+  const toggleExperienceTag = (slug: string) => {
+    setExperienceTags((prev) =>
+      prev.includes(slug) ? prev.filter((t) => t !== slug) : [...prev, slug]
+    );
+  };
+
+  const handleAddHighlight = () => {
+    const trimmed = highlightInput.trim();
+    if (!trimmed || propertyHighlights.length >= 4 || propertyHighlights.includes(trimmed)) return;
+    setPropertyHighlights((prev) => [...prev, trimmed]);
+    setHighlightInput('');
+  };
+
+  const handleRemoveHighlight = (index: number) => {
+    setPropertyHighlights((prev) => prev.filter((_, i) => i !== index));
   };
 
   const toggleRoomExpand = (idx: number) => {
@@ -244,7 +296,9 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
     try {
       const payload = {
         name,
+        short_description: shortDescription.trim() || null,
         description,
+        property_highlights: propertyHighlights,
         address,
         village,
         district,
@@ -253,6 +307,13 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
         location_confirmed: locationConfirmed,
         cover_photo: coverPhoto || photos[0] || null,
         property_type: propertyType,
+        other_property_type_details:
+          propertyType === 'other' && otherPropertyTypeDetails.trim()
+            ? otherPropertyTypeDetails.trim()
+            : null,
+        property_setting: propertySetting,
+        booking_arrangement: bookingArrangement,
+        experience_tags: experienceTags,
         amenities,
         photos,
         shared_washroom_photos: sharedWashroomPhotos,
@@ -711,10 +772,24 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div>
             <label className="block text-xs font-semibold text-charcoal-muted mb-1.5">
-              Property Description &amp; Mountain Experience
+              Short Summary (Guest Card Preview — up to 160 characters)
+            </label>
+            <input suppressHydrationWarning
+              type="text"
+              maxLength={160}
+              value={shortDescription}
+              onChange={(e) => setShortDescription(e.target.value)}
+              className="w-full p-2.5 text-xs bg-ivory-warm border border-forest/20 rounded-xl focus:outline-none"
+              placeholder="e.g. Sunlit wooden homestay overlooking apple orchards and snow peaks in Jari"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-charcoal-muted mb-1.5">
+              Full Property Story &amp; Mountain Experience
             </label>
             <textarea suppressHydrationWarning
               rows={4}
@@ -726,11 +801,53 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
           </div>
 
           <div>
+            <label className="block text-xs font-semibold text-charcoal-muted mb-1.5">
+              Key Highlights (up to 4)
+            </label>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {propertyHighlights.map((hl, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-forest/10 text-forest text-xs font-semibold"
+                >
+                  <span>{hl}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveHighlight(idx)}
+                    className="text-forest/70 hover:text-red-700 font-bold"
+                  >
+                    &times;
+                  </button>
+                </span>
+              ))}
+            </div>
+            {propertyHighlights.length < 4 && (
+              <div className="flex gap-2">
+                <input suppressHydrationWarning
+                  type="text"
+                  maxLength={90}
+                  value={highlightInput}
+                  onChange={(e) => setHighlightInput(e.target.value)}
+                  placeholder="Add a standout highlight (e.g. 5-minute walk to Parvati River)"
+                  className="flex-1 p-2.5 text-xs bg-ivory-warm border border-forest/20 rounded-xl focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddHighlight}
+                  className="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forest-hover"
+                >
+                  Add
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div>
             <label className="block text-xs font-semibold text-charcoal-muted mb-2">
-              Verified Amenities &amp; Experiences
+              Verified Amenities &amp; Facilities
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {AMENITIES_LIST.map((item) => {
+              {Array.from(new Set([...AMENITIES_LIST, ...ALL_STRUCTURED_AMENITIES])).map((item) => {
                 const checked = amenities.includes(item);
                 return (
                   <button suppressHydrationWarning
@@ -751,6 +868,32 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
                     >
                       {checked ? '✓' : ''}
                     </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-charcoal-muted mb-2">
+              Experience Character Tags
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {EXPERIENCE_TAG_OPTIONS.map((tag) => {
+                const checked = experienceTags.includes(tag.slug);
+                return (
+                  <button suppressHydrationWarning
+                    key={tag.slug}
+                    type="button"
+                    onClick={() => toggleExperienceTag(tag.slug)}
+                    className={`p-2.5 rounded-xl border text-left text-xs font-medium transition-all flex items-center justify-between ${
+                      checked
+                        ? 'bg-ukorange text-white border-ukorange shadow-xs'
+                        : 'bg-ivory-warm text-charcoal-muted border-forest/15 hover:border-forest/30'
+                    }`}
+                  >
+                    <span>{tag.label}</span>
+                    <span className="text-[10px] font-bold">{checked ? '✓' : ''}</span>
                   </button>
                 );
               })}
@@ -883,11 +1026,60 @@ export function PropertyEditor({ initialProperty }: PropertyEditorProps) {
             <select suppressHydrationWarning
               value={propertyType}
               onChange={(e) => setPropertyType(e.target.value)}
-              className="w-full p-2.5 text-xs bg-ivory-warm border border-forest/20 rounded-xl focus:outline-none capitalize"
+              className="w-full p-2.5 text-xs bg-ivory-warm border border-forest/20 rounded-xl focus:outline-none"
             >
               {PROPERTY_TYPES.map((t) => (
                 <option key={t.id} value={t.value}>
                   {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {propertyType === 'other' && (
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-charcoal-muted mb-1">
+                Describe Your Property Category
+              </label>
+              <input suppressHydrationWarning
+                type="text"
+                value={otherPropertyTypeDetails}
+                onChange={(e) => setOtherPropertyTypeDetails(e.target.value)}
+                placeholder="e.g. Mud-and-stone artist residency, eco dome stay"
+                className="w-full p-2.5 text-xs bg-ivory-warm border border-forest/20 rounded-xl focus:outline-none"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-charcoal-muted mb-1">
+              Property Setting
+            </label>
+            <select suppressHydrationWarning
+              value={propertySetting}
+              onChange={(e) => setPropertySetting(e.target.value)}
+              className="w-full p-2.5 text-xs bg-ivory-warm border border-forest/20 rounded-xl focus:outline-none"
+            >
+              {PROPERTY_SETTING_OPTIONS.map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-charcoal-muted mb-1">
+              Booking Arrangement
+            </label>
+            <select suppressHydrationWarning
+              value={bookingArrangement}
+              onChange={(e) => setBookingArrangement(e.target.value)}
+              className="w-full p-2.5 text-xs bg-ivory-warm border border-forest/20 rounded-xl focus:outline-none"
+            >
+              {BOOKING_ARRANGEMENT_OPTIONS.map((b) => (
+                <option key={b.slug} value={b.slug}>
+                  {b.title}
                 </option>
               ))}
             </select>

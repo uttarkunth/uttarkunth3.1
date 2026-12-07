@@ -454,6 +454,24 @@ export function HostWorkspaceShell({
     </div>
   );
 
+  if (pathname?.startsWith('/account/stays/host/new')) {
+    return (
+      <HostWorkspaceContext.Provider
+        value={{
+          selectedPropertyId,
+          setSelectedPropertyId,
+          properties,
+          pendingCount,
+          isHost,
+          isAdmin,
+          userEmail,
+        }}
+      >
+        {children}
+      </HostWorkspaceContext.Provider>
+    );
+  }
+
   return (
     <HostWorkspaceContext.Provider
       value={{
@@ -564,7 +582,7 @@ export function HostWorkspaceShell({
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              href="/stays/list-property"
+              href="/host/properties/new"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#263D32] hover:bg-[#2F4A3D] border border-[#FFFDF9]/16 text-xs font-bold text-[#FFFDF9] transition-colors"
             >
               <Plus className="w-3.5 h-3.5 text-[#F2B58E]" />

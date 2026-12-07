@@ -65,43 +65,43 @@ const OPEN_REDIRECT_PARAM_REGEX = /[?&](url|q|continue|redirect|next|dest|destin
 
 export function validateGoogleMapsUrl(
   rawUrl: string | null | undefined
-): { valid: boolean; normalizedUrl?: string; error?: string } {
+): { valid: boolean; isValid: boolean; normalizedUrl?: string; error?: string } {
   if (typeof rawUrl !== 'string') {
-    return { valid: false, error: GOOGLE_MAPS_URL_ERROR };
+    return { valid: false, isValid: false, error: GOOGLE_MAPS_URL_ERROR };
   }
 
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length < 18 || trimmed.length > 2048) {
-    return { valid: false, error: GOOGLE_MAPS_URL_ERROR };
+    return { valid: false, isValid: false, error: GOOGLE_MAPS_URL_ERROR };
   }
 
   if (/\s/.test(trimmed)) {
-    return { valid: false, error: GOOGLE_MAPS_URL_ERROR };
+    return { valid: false, isValid: false, error: GOOGLE_MAPS_URL_ERROR };
   }
 
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
   } catch {
-    return { valid: false, error: GOOGLE_MAPS_URL_ERROR };
+    return { valid: false, isValid: false, error: GOOGLE_MAPS_URL_ERROR };
   }
 
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
-    return { valid: false, error: GOOGLE_MAPS_URL_ERROR };
+    return { valid: false, isValid: false, error: GOOGLE_MAPS_URL_ERROR };
   }
 
   if (OPEN_REDIRECT_PARAM_REGEX.test(trimmed)) {
-    return { valid: false, error: GOOGLE_MAPS_URL_ERROR };
+    return { valid: false, isValid: false, error: GOOGLE_MAPS_URL_ERROR };
   }
 
   const matchesAllowedPattern = ALLOWED_GOOGLE_MAPS_PATTERNS.some((pattern) =>
     pattern.test(trimmed)
   );
   if (!matchesAllowedPattern) {
-    return { valid: false, error: GOOGLE_MAPS_URL_ERROR };
+    return { valid: false, isValid: false, error: GOOGLE_MAPS_URL_ERROR };
   }
 
-  return { valid: true, normalizedUrl: trimmed };
+  return { valid: true, isValid: true, normalizedUrl: trimmed };
 }
 
 export function isValidGoogleMapsShareUrl(rawUrl: string | null | undefined): boolean {
@@ -116,9 +116,53 @@ export const GoogleMapsUrlSchema = z
     message: GOOGLE_MAPS_URL_ERROR,
   });
 
+export const ACCEPTED_PROPERTY_TYPE_ENUM = z.enum([
+  'homestay',
+  'guesthouse',
+  'hotel',
+  'cottage',
+  'villa',
+  'lodge',
+  'resort',
+  'farmstay',
+  'other',
+  'estate',
+  'cabin',
+  'retreat',
+]);
+
+export const ACCEPTED_PROPERTY_SETTING_ENUM = z.enum([
+  'mountain',
+  'village',
+  'orchard',
+  'riverside',
+  'forest',
+  'valley',
+  'countryside',
+  'town',
+]);
+
+export const ACCEPTED_BOOKING_ARRANGEMENT_ENUM = z.enum([
+  'entire_property',
+  'individual_rooms',
+]);
+
+export const ACCEPTED_EXPERIENCE_TAG_ENUM = z.enum([
+  'local_culture',
+  'nature_retreat',
+  'adventure',
+  'wellness',
+  'slow_living',
+  'family_stay',
+  'workation',
+  'farm_experience',
+]);
+
 export const PropertyFormSchema = z.object({
   name: z.string().trim().min(3, "Property name must be at least 3 characters").max(120),
+  short_description: z.string().trim().max(240).optional().default(''),
   description: z.string().trim().min(20, "Please provide a descriptive overview (at least 20 chars)").max(2000),
+  property_highlights: z.array(z.string().trim().min(1).max(120)).max(15).optional().default([]),
   address: z.string().trim().min(5, "Address is required"),
   village: z.string().trim().min(2, "Village is required"),
   district: z.string().trim().min(2, "District is required").default("Kullu"),
@@ -128,12 +172,16 @@ export const PropertyFormSchema = z.object({
     message: "Please confirm that your Google Maps link points to your actual property location.",
   }),
   cover_photo: z.string().optional().nullable(),
-  property_type: z.enum(["homestay", "hotel", "resort", "villa", "guesthouse", "cottage", "other"]),
+  property_type: ACCEPTED_PROPERTY_TYPE_ENUM.default("homestay"),
+  other_property_type_details: z.string().trim().max(200).optional().nullable(),
+  property_setting: ACCEPTED_PROPERTY_SETTING_ENUM.optional().nullable(),
+  booking_arrangement: ACCEPTED_BOOKING_ARRANGEMENT_ENUM.optional().default("individual_rooms"),
+  experience_tags: z.array(ACCEPTED_EXPERIENCE_TAG_ENUM).optional().default([]),
   amenities: z.array(z.string()).default([]),
   photos: z.array(z.string()).default([]),
   shared_washroom_photos: z.array(z.string()).optional().default([]),
-  contact_phone: z.string().trim().max(20).optional().or(z.literal('')),
-  contact_whatsapp: z.string().trim().max(20).optional().or(z.literal('')),
+  contact_phone: z.string().trim().max(25).optional().or(z.literal('')),
+  contact_whatsapp: z.string().trim().max(25).optional().or(z.literal('')),
   contact_email: z.string().trim().email().optional().or(z.literal('')),
   notify_email: z.boolean().default(true),
   notify_whatsapp: z.boolean().default(false),
@@ -147,7 +195,13 @@ export type PropertyFormInput = z.infer<typeof PropertyFormSchema>;
 
 export const HostApplySchema = z.object({
   name: z.string().trim().min(3, 'Property name must be at least 3 characters').max(120),
-  property_type: z.string().trim().min(2).default('homestay'),
+  property_type: ACCEPTED_PROPERTY_TYPE_ENUM.default('homestay'),
+  other_property_type_details: z.string().trim().max(200).optional().nullable(),
+  property_setting: ACCEPTED_PROPERTY_SETTING_ENUM.optional().nullable(),
+  booking_arrangement: ACCEPTED_BOOKING_ARRANGEMENT_ENUM.optional().default('individual_rooms'),
+  experience_tags: z.array(ACCEPTED_EXPERIENCE_TAG_ENUM).optional().default([]),
+  short_description: z.string().trim().max(240).optional().default(''),
+  property_highlights: z.array(z.string().trim().min(1).max(120)).max(15).optional().default([]),
   village: z.string().trim().min(2, 'Village is required'),
   district: z.string().trim().min(2, 'District is required'),
   state: z.string().trim().min(2).default('Himachal Pradesh'),
@@ -162,8 +216,8 @@ export const HostApplySchema = z.object({
     .trim()
     .min(20, 'Authentic property description (at least 20 chars) is required')
     .max(2000),
-  contact_phone: z.string().trim().max(20).optional().or(z.literal('')),
-  contact_whatsapp: z.string().trim().max(20).optional().or(z.literal('')),
+  contact_phone: z.string().trim().max(25).optional().or(z.literal('')),
+  contact_whatsapp: z.string().trim().max(25).optional().or(z.literal('')),
   contact_email: z.string().trim().email().optional().or(z.literal('')),
   notify_email: z.boolean().default(true),
   notify_whatsapp: z.boolean().default(false),

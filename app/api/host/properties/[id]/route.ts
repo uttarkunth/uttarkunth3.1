@@ -92,8 +92,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     const body = await req.json();
     const {
-      name, description, address, village, district, state, google_maps_url,
-      location_confirmed, cover_photo, property_type, amenities, photos,
+      name, short_description, description, property_highlights,
+      address, village, district, state, google_maps_url,
+      location_confirmed, cover_photo, property_type,
+      other_property_type_details, property_setting, booking_arrangement,
+      experience_tags, amenities, photos,
       shared_washroom_photos, rooms, contact_phone, contact_whatsapp,
       contact_email, notify_email, notify_whatsapp, house_rules,
       check_in_time, check_out_time,
@@ -141,11 +144,17 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
       const snapshot = {
         name: name !== undefined ? String(name).trim() : existingProp.name,
+        short_description: short_description !== undefined ? String(short_description).trim() : (existingProp.short_description || ''),
         description: description !== undefined ? String(description).trim() : existingProp.description,
+        property_highlights: Array.isArray(property_highlights) ? property_highlights : (existingProp.property_highlights || []),
         village: village !== undefined ? String(village).trim() : existingProp.village,
         district: district !== undefined ? String(district).trim() : existingProp.district,
         state: state !== undefined ? String(state).trim() : existingProp.state,
         property_type: property_type !== undefined ? property_type : existingProp.property_type,
+        other_property_type_details: other_property_type_details !== undefined ? (other_property_type_details ? String(other_property_type_details).trim() : null) : (existingProp.other_property_type_details || null),
+        property_setting: property_setting !== undefined ? (property_setting ? String(property_setting).trim() : null) : (existingProp.property_setting || null),
+        booking_arrangement: booking_arrangement !== undefined ? booking_arrangement : (existingProp.booking_arrangement || 'individual_rooms'),
+        experience_tags: Array.isArray(experience_tags) ? experience_tags : (existingProp.experience_tags || []),
         amenities: Array.isArray(amenities) ? amenities : existingProp.amenities,
         photos: Array.isArray(photos) ? photos : existingProp.photos,
         shared_washroom_photos: Array.isArray(shared_washroom_photos) ? shared_washroom_photos : existingProp.shared_washroom_photos,
@@ -194,12 +203,18 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const nextState = state !== undefined ? String(state).trim() : existingProp.state;
     const directUpdates: any = { updated_at: new Date().toISOString() };
     if (name !== undefined) directUpdates.name = String(name).trim();
+    if (short_description !== undefined) directUpdates.short_description = String(short_description).trim();
     if (description !== undefined) directUpdates.description = String(description).trim();
+    if (property_highlights !== undefined) directUpdates.property_highlights = property_highlights;
     if (village !== undefined) directUpdates.village = nextVillage;
     if (district !== undefined) directUpdates.district = nextDistrict;
     if (state !== undefined) directUpdates.state = nextState;
     if (village !== undefined || district !== undefined || state !== undefined) directUpdates.address = [nextVillage, nextDistrict, nextState].filter(Boolean).join(', ');
     if (property_type !== undefined) directUpdates.property_type = property_type;
+    if (other_property_type_details !== undefined) directUpdates.other_property_type_details = other_property_type_details ? String(other_property_type_details).trim() : null;
+    if (property_setting !== undefined) directUpdates.property_setting = property_setting ? String(property_setting).trim() : null;
+    if (booking_arrangement !== undefined) directUpdates.booking_arrangement = booking_arrangement;
+    if (experience_tags !== undefined) directUpdates.experience_tags = experience_tags;
     if (amenities !== undefined) directUpdates.amenities = amenities;
     if (photos !== undefined) directUpdates.photos = photos;
     if (shared_washroom_photos !== undefined) directUpdates.shared_washroom_photos = shared_washroom_photos;
@@ -213,8 +228,20 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (check_in_time !== undefined) directUpdates.check_in_time = String(check_in_time).trim();
     if (check_out_time !== undefined) directUpdates.check_out_time = String(check_out_time).trim();
 
-    const { error: updateError } = await adminClient.from('properties').update(directUpdates).eq('id', params.id);
-    if (updateError) throw updateError;
+    let updateRes = await adminClient.from('properties').update(directUpdates).eq('id', params.id);
+    if (updateRes.error) {
+      const {
+        short_description: _sd,
+        property_highlights: _ph,
+        other_property_type_details: _opt,
+        property_setting: _ps,
+        booking_arrangement: _ba,
+        experience_tags: _et,
+        ...legacyDirectUpdates
+      } = directUpdates;
+      updateRes = await adminClient.from('properties').update(legacyDirectUpdates).eq('id', params.id);
+    }
+    if (updateRes.error) throw updateRes.error;
 
     if (address !== undefined || normalizedGoogleMapsUrl !== undefined) {
       const { error: locationError } = await adminClient.from('property_private_locations').upsert({

@@ -75,39 +75,71 @@ export async function POST(req: NextRequest) {
       .filter(Boolean)
       .join(', ');
 
-    const { data: createdProperty, error: propErr } = await adminClient
+    const fullInsertPayload: Record<string, any> = {
+      name: data.name,
+      slug,
+      property_type: data.property_type,
+      other_property_type_details: data.other_property_type_details || null,
+      property_setting: data.property_setting || null,
+      booking_arrangement: data.booking_arrangement || 'individual_rooms',
+      experience_tags: data.experience_tags || [],
+      short_description: data.short_description || null,
+      property_highlights: data.property_highlights || [],
+      village: data.village,
+      district: data.district,
+      state: data.state,
+      address: generalLocality,
+      cover_photo: data.cover_photo || (data.photos && data.photos[0]) || null,
+      description: data.description,
+      amenities: data.amenities || [],
+      photos: data.photos || [],
+      shared_washroom_photos: data.shared_washroom_photos || [],
+      contact_phone: contactPhone || null,
+      contact_whatsapp: contactWhatsapp || null,
+      contact_email: contactEmail || null,
+      notify_email: data.notify_email ?? true,
+      notify_whatsapp: data.notify_whatsapp ?? false,
+      house_rules: data.house_rules || null,
+      check_in_time: data.check_in_time || '12:00 PM',
+      check_out_time: data.check_out_time || '11:00 AM',
+      booking_mode: 'request',
+      host_id: user.id,
+      published: false,
+      moderation_status: 'pending',
+      moderation_notes: contactPhone
+        ? `Host application submitted by ${user.email} (Contact: ${contactPhone}, WhatsApp: ${contactWhatsapp || contactPhone}). Pending Curation Review.`
+        : `Host application submitted by ${user.email}. Pending Curation Review.`,
+    };
+
+    let createdProperty: any = null;
+    let propErr: any = null;
+
+    const firstAttempt = await adminClient
       .from('properties')
-      .insert({
-        name: data.name,
-        slug,
-        property_type: data.property_type,
-        village: data.village,
-        district: data.district,
-        state: data.state,
-        address: generalLocality,
-        cover_photo: data.cover_photo || (data.photos && data.photos[0]) || null,
-        description: data.description,
-        amenities: data.amenities || [],
-        photos: data.photos || [],
-        shared_washroom_photos: data.shared_washroom_photos || [],
-        contact_phone: contactPhone || null,
-        contact_whatsapp: contactWhatsapp || null,
-        contact_email: contactEmail || null,
-        notify_email: data.notify_email ?? true,
-        notify_whatsapp: data.notify_whatsapp ?? false,
-        house_rules: data.house_rules || null,
-        check_in_time: data.check_in_time || '12:00 PM',
-        check_out_time: data.check_out_time || '11:00 AM',
-        booking_mode: 'request',
-        host_id: user.id,
-        published: false,
-        moderation_status: 'pending',
-        moderation_notes: contactPhone
-          ? `Host application submitted by ${user.email} (Contact: ${contactPhone}, WhatsApp: ${contactWhatsapp || contactPhone}). Pending Curation Review.`
-          : `Host application submitted by ${user.email}. Pending Curation Review.`,
-      })
+      .insert(fullInsertPayload)
       .select()
       .single();
+
+    if (firstAttempt.error) {
+      const {
+        other_property_type_details: _opt,
+        property_setting: _ps,
+        booking_arrangement: _ba,
+        experience_tags: _et,
+        short_description: _sd,
+        property_highlights: _ph,
+        ...legacyPayload
+      } = fullInsertPayload;
+      const secondAttempt = await adminClient
+        .from('properties')
+        .insert(legacyPayload)
+        .select()
+        .single();
+      createdProperty = secondAttempt.data;
+      propErr = secondAttempt.error;
+    } else {
+      createdProperty = firstAttempt.data;
+    }
 
     if (propErr || !createdProperty) {
       return NextResponse.json(

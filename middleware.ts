@@ -375,7 +375,7 @@ export async function middleware(request: NextRequest) {
 
     if (
       pathname.startsWith('/guest') ||
-      pathname.startsWith('/host') ||
+      (pathname.startsWith('/host') && !pathname.startsWith('/host/properties/new')) ||
       (pathname.startsWith('/account') && !pathname.startsWith('/account/stays/host')) ||
       pathname.startsWith('/trips')
     ) {

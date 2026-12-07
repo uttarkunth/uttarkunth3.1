@@ -7,12 +7,20 @@ import {
   CheckCircle2, XCircle, AlertTriangle, Eye, Shield, Clock,
   ArrowRight, Sparkles, Image as ImageIcon, MapPin, BedDouble, RefreshCw, ExternalLink, X
 } from 'lucide-react';
+import {
+  getBookingArrangementLabel,
+  getExperienceTagLabel,
+  getPropertySettingLabel,
+  getPropertyTypeLabel,
+} from '@/lib/listing/listing-categories';
 
 interface Property {
   id: string;
   name: string;
   slug: string;
+  short_description?: string | null;
   description?: string | null;
+  property_highlights?: string[] | null;
   address?: string | null;
   exact_address?: string | null;
   google_maps_url?: string | null;
@@ -22,6 +30,10 @@ interface Property {
   district?: string | null;
   state?: string | null;
   property_type: string;
+  other_property_type_details?: string | null;
+  property_setting?: string | null;
+  booking_arrangement?: string | null;
+  experience_tags?: string[] | null;
   amenities?: any;
   photos?: any;
   published: boolean;
@@ -217,8 +229,13 @@ export function PropertyModerationEngine({ initialProperties }: PropertyModerati
                         Current Approved Version (Live)
                       </span>
                       <div>
-                        <strong className="block text-charcoal-muted">Title:</strong>
-                        <span className="font-semibold text-forest text-sm">{p.name}</span>
+                        <strong className="block text-charcoal-muted">Title &amp; Classification:</strong>
+                        <span className="font-semibold text-forest text-sm block">{p.name}</span>
+                        <span className="text-[11px] text-charcoal-muted">
+                          {getPropertyTypeLabel(p.property_type)}
+                          {p.property_setting ? ` • ${getPropertySettingLabel(p.property_setting)}` : ''}
+                          {p.booking_arrangement ? ` • ${getBookingArrangementLabel(p.booking_arrangement)}` : ''}
+                        </span>
                       </div>
                       <div>
                         <strong className="block text-charcoal-muted">Location:</strong>
@@ -244,6 +261,12 @@ export function PropertyModerationEngine({ initialProperties }: PropertyModerati
                           <span className="text-charcoal-muted italic">Not provided yet</span>
                         )}
                       </div>
+                      {p.short_description && (
+                        <div>
+                          <strong className="block text-charcoal-muted">Short Summary:</strong>
+                          <p className="text-charcoal font-medium">{p.short_description}</p>
+                        </div>
+                      )}
                       <div>
                         <strong className="block text-charcoal-muted">Description:</strong>
                         <p className="line-clamp-4 text-charcoal-muted leading-relaxed">{p.description}</p>
@@ -276,8 +299,17 @@ export function PropertyModerationEngine({ initialProperties }: PropertyModerati
                         Proposed Staged Changes (Pending Review)
                       </span>
                       <div>
-                        <strong className="block text-charcoal-muted">Proposed Title:</strong>
-                        <span className="font-semibold text-forest text-sm">{staged.name || p.name}</span>
+                        <strong className="block text-charcoal-muted">Proposed Title &amp; Classification:</strong>
+                        <span className="font-semibold text-forest text-sm block">{staged.name || p.name}</span>
+                        <span className="text-[11px] text-amber-950 font-medium">
+                          {getPropertyTypeLabel(staged.property_type || p.property_type)}
+                          {(staged.property_setting || p.property_setting)
+                            ? ` • ${getPropertySettingLabel(staged.property_setting || p.property_setting)}`
+                            : ''}
+                          {(staged.booking_arrangement || p.booking_arrangement)
+                            ? ` • ${getBookingArrangementLabel(staged.booking_arrangement || p.booking_arrangement)}`
+                            : ''}
+                        </span>
                       </div>
                       <div>
                         <strong className="block text-charcoal-muted">Proposed Location:</strong>
@@ -310,6 +342,12 @@ export function PropertyModerationEngine({ initialProperties }: PropertyModerati
                           <span className="text-charcoal-muted italic">No Google Maps link submitted</span>
                         )}
                       </div>
+                      {(staged.short_description || p.short_description) && (
+                        <div>
+                          <strong className="block text-charcoal-muted">Proposed Short Summary:</strong>
+                          <p className="text-charcoal font-medium">{staged.short_description ?? p.short_description}</p>
+                        </div>
+                      )}
                       <div>
                         <strong className="block text-charcoal-muted">Proposed Description:</strong>
                         <p className="line-clamp-4 text-charcoal leading-relaxed">{staged.description || p.description}</p>
@@ -443,9 +481,19 @@ export function PropertyModerationEngine({ initialProperties }: PropertyModerati
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-forest/10">
                     <div>
                       <h2 className="font-serif text-2xl font-bold text-forest">{p.name}</h2>
-                      <p className="text-xs text-charcoal-muted flex items-center gap-1 mt-0.5">
+                      <p className="text-xs text-charcoal-muted flex flex-wrap items-center gap-1.5 mt-0.5">
                         <MapPin className="w-3.5 h-3.5 text-ukorange" />
-                        <span>{p.village}, {p.district}, {p.state} • Type: <strong className="capitalize">{p.property_type}</strong></span>
+                        <span>
+                          {p.village}, {p.district}, {p.state} • Type:{' '}
+                          <strong>{getPropertyTypeLabel(p.property_type)}</strong>
+                          {p.other_property_type_details ? ` (${p.other_property_type_details})` : ''}
+                        </span>
+                        {p.property_setting && (
+                          <span>• Setting: <strong>{getPropertySettingLabel(p.property_setting)}</strong></span>
+                        )}
+                        {p.booking_arrangement && (
+                          <span>• Mode: <strong>{getBookingArrangementLabel(p.booking_arrangement)}</strong></span>
+                        )}
                       </p>
                     </div>
 
@@ -506,7 +554,33 @@ export function PropertyModerationEngine({ initialProperties }: PropertyModerati
                     </div>
                   )}
 
-                  <p className="text-xs text-charcoal leading-relaxed">{p.description}</p>
+                  {p.short_description && (
+                    <p className="text-xs font-semibold text-forest bg-forest/5 px-3 py-2 rounded-xl border border-forest/10">
+                      Summary: {p.short_description}
+                    </p>
+                  )}
+
+                  <p className="text-xs text-charcoal leading-relaxed whitespace-pre-line">{p.description}</p>
+
+                  {Array.isArray(p.property_highlights) && p.property_highlights.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {p.property_highlights.map((hl, idx) => (
+                        <span key={idx} className="px-2.5 py-1 rounded-lg bg-forest/10 text-forest text-[11px] font-semibold">
+                          ★ {hl}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {Array.isArray(p.experience_tags) && p.experience_tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {p.experience_tags.map((tag) => (
+                        <span key={tag} className="px-2.5 py-0.5 rounded-full bg-ukorange/10 text-ukorange text-[10px] font-bold">
+                          {getExperienceTagLabel(tag)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Room Inventory Breakdown */}
                   {Array.isArray(p.room_units) && p.room_units.length > 0 && (
@@ -629,7 +703,7 @@ export function PropertyModerationEngine({ initialProperties }: PropertyModerati
                       </Link>
                     </td>
                     <td className="p-3 text-charcoal-muted">{p.village}, {p.district}</td>
-                    <td className="p-3 capitalize">{p.property_type}</td>
+                    <td className="p-3">{getPropertyTypeLabel(p.property_type)}</td>
                     <td className="p-3">{p.room_units?.length || 0}</td>
                     <td className="p-3">
                       <span className={`px-2 py-0.5 font-bold uppercase rounded-full text-[10px] ${

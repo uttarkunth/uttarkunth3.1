@@ -12,6 +12,7 @@ import {
   toggleSavedEcosystemItem,
 } from '@/lib/favourites';
 import { MapPin, Sparkles, CheckCircle2, Heart, ArrowRight, Image as ImageIcon } from 'lucide-react';
+import { getPropertyTypeLabel } from '@/lib/listing/listing-categories';
 
 export interface AestheticPropertyProps {
   id: string;
@@ -109,7 +110,7 @@ export function AestheticPropertyCard({ property }: { property: AestheticPropert
         {/* Top Badges */}
         <div className="absolute top-7 left-4 flex flex-wrap items-center gap-2 z-20 pointer-events-none">
           <span className="px-3 py-1 bg-forest/90 backdrop-blur-md text-ivory text-xs font-semibold uppercase tracking-wider rounded-full shadow-sm">
-            {property.property_type === 'homestay' ? 'Homestay' : 'Mountain Retreat'}
+            {getPropertyTypeLabel(property.property_type)}
           </span>
           <span className="px-2.5 py-1 bg-forest/80 backdrop-blur-md text-white text-xs font-semibold rounded-full shadow-sm flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-ukorange" />

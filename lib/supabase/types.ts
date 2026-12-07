@@ -873,6 +873,7 @@ export type Database = {
         Row: {
           address: string | null
           amenities: Json
+          booking_arrangement: string | null
           booking_mode: string
           check_in_time: string | null
           check_out_time: string | null
@@ -883,6 +884,7 @@ export type Database = {
           created_at: string
           description: string | null
           district: string | null
+          experience_tags: string[] | null
           host_id: string | null
           house_rules: string | null
           id: string
@@ -891,16 +893,20 @@ export type Database = {
           name: string
           notify_email: boolean
           notify_whatsapp: boolean
+          other_property_type_details: string | null
           pending_changes: Json | null
           pending_changes_status: string | null
           pending_changes_admin_notes: string | null
           pending_changes_submitted_at: string | null
           photos: Json
+          property_highlights: string[] | null
+          property_setting: string | null
           shared_washroom_photos: Json
           property_type: string
           published: boolean
           reviewed_at: string | null
           reviewed_by: string | null
+          short_description: string | null
           slug: string
           state: string | null
           updated_at: string
@@ -909,6 +915,7 @@ export type Database = {
         Insert: {
           address?: string | null
           amenities?: Json
+          booking_arrangement?: string | null
           booking_mode?: string
           check_in_time?: string | null
           check_out_time?: string | null
@@ -919,6 +926,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           district?: string | null
+          experience_tags?: string[] | null
           host_id?: string | null
           house_rules?: string | null
           id?: string
@@ -927,16 +935,20 @@ export type Database = {
           name: string
           notify_email?: boolean
           notify_whatsapp?: boolean
+          other_property_type_details?: string | null
           pending_changes?: Json | null
           pending_changes_status?: string | null
           pending_changes_admin_notes?: string | null
           pending_changes_submitted_at?: string | null
           photos?: Json
+          property_highlights?: string[] | null
+          property_setting?: string | null
           shared_washroom_photos?: Json
           property_type?: string
           published?: boolean
           reviewed_at?: string | null
           reviewed_by?: string | null
+          short_description?: string | null
           slug: string
           state?: string | null
           updated_at?: string
@@ -945,6 +957,7 @@ export type Database = {
         Update: {
           address?: string | null
           amenities?: Json
+          booking_arrangement?: string | null
           booking_mode?: string
           check_in_time?: string | null
           check_out_time?: string | null
@@ -955,6 +968,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           district?: string | null
+          experience_tags?: string[] | null
           host_id?: string | null
           house_rules?: string | null
           id?: string
@@ -963,20 +977,63 @@ export type Database = {
           name?: string
           notify_email?: boolean
           notify_whatsapp?: boolean
+          other_property_type_details?: string | null
           pending_changes?: Json | null
           pending_changes_status?: string | null
           pending_changes_admin_notes?: string | null
           pending_changes_submitted_at?: string | null
           photos?: Json
+          property_highlights?: string[] | null
+          property_setting?: string | null
           shared_washroom_photos?: Json
           property_type?: string
           published?: boolean
           reviewed_at?: string | null
           reviewed_by?: string | null
+          short_description?: string | null
           slug?: string
           state?: string | null
           updated_at?: string
           village?: string | null
+        }
+        Relationships: []
+      }
+      property_listing_drafts: {
+        Row: {
+          completed_steps: number[]
+          created_at: string
+          current_step: number
+          draft_data: Json
+          host_id: string
+          id: string
+          property_id: string | null
+          status: string
+          submitted_property_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          completed_steps?: number[]
+          created_at?: string
+          current_step?: number
+          draft_data?: Json
+          host_id: string
+          id?: string
+          property_id?: string | null
+          status?: string
+          submitted_property_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          completed_steps?: number[]
+          created_at?: string
+          current_step?: number
+          draft_data?: Json
+          host_id?: string
+          id?: string
+          property_id?: string | null
+          status?: string
+          submitted_property_id?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
